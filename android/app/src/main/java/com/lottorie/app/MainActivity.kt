@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
 
         // 알림 채널 준비 + 권한 요청(Android 13+)
         Notif.ensureChannel(this)
+        ResultNotif.ensureChannel(this)
+        ResultNotif.schedule(this)   // 결과 알림(토요일 밤 내 번호 채점) 예약 보장
         maybeRequestNotifPermission()
 
         // 인앱결제 (프리미엄 = 광고 제거)
@@ -108,11 +110,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 최신 회차 데이터(사이트 최신본) 백그라운드 확인 → 받으면 웹에 '새로고침' 배너 표시
-        SiteUpdater.checkAsync(this) {
-            runOnUiThread {
-                webView.evaluateJavascript("window.__onSiteUpdated && window.__onSiteUpdated();", null)
-            }
-        }
+        SiteUpdater.checkAsync(this) { updated -> if (updated) notifySiteChecked(true) }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -124,6 +122,17 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    // ------------------------ 사이트 갱신 알림 ------------------------
+    /** 갱신 확인 결과를 웹에 전달. 수동 확인 콜백(__onSiteChecked)이 있으면 그쪽, 아니면 새로고침 배너. */
+    fun notifySiteChecked(updated: Boolean) {
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "if(window.__onSiteChecked){window.__onSiteChecked($updated);}" +
+                    "else if($updated&&window.__onSiteUpdated){window.__onSiteUpdated();}", null
+            )
+        }
     }
 
     // ------------------------ 공유 ------------------------

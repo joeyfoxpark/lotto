@@ -27,7 +27,10 @@ logo_b64 = base64.b64encode((HERE / "assets" / "logo_header.png").read_bytes()).
 out = out.replace("__LOGO__", f"data:image/png;base64,{logo_b64}")
 
 # 빌드 스탬프 (UTC 시각 | 최신 회차) — 앱의 자동 갱신 비교 기준
-latest_round = json.loads(data)["draws"][-1][0]
+last = json.loads(data)["draws"][-1]           # [round, date, n1..n6, bonus, ...]
+latest_round = last[0]
+latest_json = json.dumps({"round": last[0], "date": last[1], "numbers": last[2:8], "bonus": last[8]},
+                         ensure_ascii=False)
 stamp = f"{datetime.now(timezone.utc):%Y%m%d%H%M%S}|{latest_round}"
 assert "__BUILD__" in out, "템플릿에 빌드 스탬프 마커가 없습니다"
 out = out.replace("__BUILD__", stamp)
@@ -44,6 +47,8 @@ docs.mkdir(exist_ok=True)
 (docs / "index.html").write_text(out, encoding="utf-8")
 (docs / ".nojekyll").write_text("", encoding="utf-8")   # Jekyll 처리 비활성화
 (docs / "privacy.html").write_text(privacy, encoding="utf-8")
+(docs / "latest.json").write_text(latest_json, encoding="utf-8")   # 앱 결과 알림용 최신 회차 요약
+(HERE / "latest.json").write_text(latest_json, encoding="utf-8")
 # 안드로이드 앱 동봉본 (오프라인에서도 즉시 실행; 온라인이면 앱이 Pages 최신본으로 자체 갱신)
 assets = HERE.parent / "android" / "app" / "src" / "main" / "assets"
 assets.mkdir(parents=True, exist_ok=True)

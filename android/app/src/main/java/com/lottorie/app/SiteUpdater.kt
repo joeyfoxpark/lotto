@@ -51,42 +51,48 @@ object SiteUpdater {
         return remote.substringBefore('|') > local.substringBefore('|')
     }
 
-    /** 백그라운드 갱신 확인. 새 버전을 저장했으면 onUpdated 호출(워커 스레드에서 호출됨). */
-    fun checkAsync(ctx: Context, onUpdated: () -> Unit) {
+    /** 백그라운드 갱신 확인. 끝나면 onResult(새 버전을 저장했는지) 호출(워커 스레드에서 호출됨). */
+    fun checkAsync(ctx: Context, onResult: (Boolean) -> Unit) {
         val app = ctx.applicationContext
-        val t = Thread {
-            try {
-                val html = fetch(REMOTE + "index.html")
-                if (html != null) {
-                    val remote = stampOf(html)
-                    if (isNewer(remote, currentStamp(app))) {
-                        val dir = siteDir(app)
-                        dir.mkdirs()
-                        // 개인정보처리방침도 같이(실패해도 기존/동봉본 유지)
-                        val privacyFile = File(dir, "privacy.html")
-                        val privacy = fetch(REMOTE + "privacy.html")
-                        if (privacy != null) {
-                            privacyFile.writeText(privacy)
-                        } else if (!privacyFile.exists()) {
-                            copyAsset(app, "privacy.html", privacyFile)
-                        }
-                        // index.html 은 임시 파일에 쓴 뒤 교체(중간 상태 방지)
-                        val tmp = File(dir, "index.html.tmp")
-                        tmp.writeText(html)
-                        val dst = File(dir, "index.html")
-                        if (!tmp.renameTo(dst)) {
-                            dst.writeText(html)
-                            tmp.delete()
-                        }
-                        onUpdated()
-                    }
-                }
-            } catch (e: Exception) {
-                // 오프라인/서버 오류 — 조용히 무시(다음 실행 때 재시도)
-            }
-        }
+        val t = Thread { onResult(checkNow(app)) }
         t.isDaemon = true
         t.start()
+    }
+
+    /** 동기 갱신 확인(반드시 워커 스레드에서). 새 버전을 저장했으면 true. */
+    fun checkNow(ctx: Context): Boolean {
+        val app = ctx.applicationContext
+        var updated = false
+        try {
+            val html = fetch(REMOTE + "index.html")
+            if (html != null) {
+                val remote = stampOf(html)
+                if (isNewer(remote, currentStamp(app))) {
+                    val dir = siteDir(app)
+                    dir.mkdirs()
+                    // 개인정보처리방침도 같이(실패해도 기존/동봉본 유지)
+                    val privacyFile = File(dir, "privacy.html")
+                    val privacy = fetch(REMOTE + "privacy.html")
+                    if (privacy != null) {
+                        privacyFile.writeText(privacy)
+                    } else if (!privacyFile.exists()) {
+                        copyAsset(app, "privacy.html", privacyFile)
+                    }
+                    // index.html 은 임시 파일에 쓴 뒤 교체(중간 상태 방지)
+                    val tmp = File(dir, "index.html.tmp")
+                    tmp.writeText(html)
+                    val dst = File(dir, "index.html")
+                    if (!tmp.renameTo(dst)) {
+                        dst.writeText(html)
+                        tmp.delete()
+                    }
+                    updated = true
+                }
+            }
+        } catch (e: Exception) {
+            // 오프라인/서버 오류 — 조용히 무시(다음 실행 때 재시도)
+        }
+        return updated
     }
 
     private fun copyAsset(ctx: Context, name: String, dst: File) {
@@ -96,7 +102,7 @@ object SiteUpdater {
         }
     }
 
-    private fun fetch(url: String): String? {
+    fun fetch(url: String): String? {
         val c = URL(url).openConnection() as HttpURLConnection
         return try {
             c.connectTimeout = 10_000

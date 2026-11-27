@@ -164,12 +164,16 @@ GET https://www.dhlottery.co.kr/lt645/selectPstLt645InfoNew.do
 - [x] 안드로이드 앱(Kotlin WebView) + 애드몹 배너·보상형 + 프리미엄 인앱결제 + 주간 알림
 - [x] 사주 정보 기억(기기 내 저장, 최대 6명) · 내 번호 기록 & 자동 채점 · 공유
 - [x] 주간 알림에 내 사주 번호 연결 · 앱에 HTML 동봉(오프라인) + Pages 최신본 자동 갱신
-- [ ] 플레이스토어 등록 (targetSdk 상향 · 데이터 안전 섹션 · 정책 검토)
+- [x] 토요일 추첨 마감(20:45) 이후 다음 회차 처리 · 결과 반영 대기 안내 · 앱 내 '최신 확인'
+- [x] 추첨 결과 알림(토요일 22:10, 내 번호 자동 채점 · `docs/latest.json` 사용) · targetSdk 36(AGP 8.13 · Gradle 8.13 · Kotlin 2.0.21)
+- [ ] 플레이스토어 등록 (릴리스 서명 AAB · 인앱 상품 `premium_noads` 등록 · 데이터 안전 섹션)
 
 ## 앱 동작 메모 (개발자용)
 
 - 앱은 `assets/index.html`(동봉본)을 `https://appassets.androidplatform.net/app/` 오리진으로 띄웁니다.
   실행 시 `SiteUpdater`가 Pages 최신본의 `<meta name="lottorie-build">` 스탬프를 비교해 더 새것이면
   내부 저장소에 저장하고 웹에 "새로고침" 배너를 띄웁니다. 오리진이 고정이라 저장된 사주·기록(localStorage)이 유지됩니다.
+- 결과 알림: 웹이 추첨 전인 '내 번호'를 `AndroidNotif.saveMyNumbers()`로 넘기고, `ResultWorker`가 토요일 22:10에
+  Pages의 `latest.json`을 받아 채점·알림(결과가 아직 없으면 20분 간격 재시도). 동시에 동봉 사이트도 최신본으로 갱신.
 - 사주 번호 알림: 웹이 다음 16주 토요일별 사주 번호표를 `AndroidNotif.saveSajuNumbers()`로 넘기고,
   알림 시각에 `RecoNumbers`가 해당 주 번호를 꺼냅니다(앱을 열 때마다 번호표 자동 갱신).

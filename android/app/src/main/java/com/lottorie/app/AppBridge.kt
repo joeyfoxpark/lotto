@@ -11,6 +11,12 @@ class AppBridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.shareText(text) }
     }
 
+    /** 수동 '최신 확인': Pages 최신본을 확인하고 결과를 window.__onSiteChecked(updated)로 돌려준다. */
+    @JavascriptInterface
+    fun checkUpdate() {
+        SiteUpdater.checkAsync(activity) { updated -> activity.notifySiteChecked(updated) }
+    }
+
     @JavascriptInterface
     fun version(): String = BuildConfig.VERSION_NAME
 

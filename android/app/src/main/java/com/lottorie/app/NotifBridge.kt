@@ -19,6 +19,7 @@ class NotifBridge(private val ctx: Context) {
             .put("hour", s.hour)
             .put("minute", s.minute)
             .put("strategy", s.strategy)
+            .put("resultNotif", ResultNotif.isEnabled(ctx))
             .toString()
     }
 
@@ -34,6 +35,21 @@ class NotifBridge(private val ctx: Context) {
     @JavascriptInterface
     fun saveSajuNumbers(json: String) {
         NotifScheduler.saveSajuJson(ctx, json)
+    }
+
+    /** 추첨 결과 알림(내 번호 자동 채점) 켜기/끄기. */
+    @JavascriptInterface
+    fun setResultNotif(enabled: Boolean) {
+        ResultNotif.setEnabled(ctx, enabled)
+    }
+
+    /**
+     * 웹앱의 '내 번호' 중 아직 추첨 전인 것들.
+     * JSON: [{"label":"나","src":"saju","nums":[..6개..],"date":"yyyy-MM-dd","round":1252}, ...]
+     */
+    @JavascriptInterface
+    fun saveMyNumbers(json: String) {
+        ResultNotif.saveMyNumbers(ctx, json)
     }
 
     @JavascriptInterface

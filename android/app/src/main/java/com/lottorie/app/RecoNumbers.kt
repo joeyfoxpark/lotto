@@ -47,10 +47,15 @@ object RecoNumbers {
         )
     }
 
-    /** 오늘 포함 다가오는 토요일 yyyy-MM-dd (웹앱 nextSaturday()와 동일 규칙, 기기 로컬 날짜). */
+    /**
+     * 다가오는 추첨일(토요일) yyyy-MM-dd — 웹앱 nextSaturday()와 동일 규칙.
+     * 토요일 20:45(추첨 마감) 이후면 이번 주 추첨은 끝난 것으로 보고 다음 주 토요일.
+     */
     fun nextSaturdayIso(): String {
         val c = Calendar.getInstance()
-        val ahead = (Calendar.SATURDAY - c.get(Calendar.DAY_OF_WEEK) + 7) % 7
+        var ahead = (Calendar.SATURDAY - c.get(Calendar.DAY_OF_WEEK) + 7) % 7
+        val minutes = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+        if (ahead == 0 && minutes >= 20 * 60 + 45) ahead = 7
         c.add(Calendar.DAY_OF_MONTH, ahead)
         return String.format(
             Locale.US, "%04d-%02d-%02d",

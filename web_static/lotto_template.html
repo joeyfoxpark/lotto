@@ -67,6 +67,7 @@ th{color:var(--muted);font-weight:600}tr:hover td{background:var(--card2)}
 .setrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.setrow .balls{margin:6px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#2a241c;color:#fff;padding:10px 16px;border-radius:12px;border:1px solid var(--line);font-size:14px;opacity:0;transition:.25s;z-index:50;max-width:90vw;text-align:center;pointer-events:none}.toast.show{opacity:1;transform:translateX(-50%)}
 .upbar{position:fixed;left:12px;right:12px;bottom:16px;background:#2a241c;border:1px solid var(--accent);border-radius:14px;padding:10px 14px;font-size:14px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.pend{font-size:13px;color:var(--muted);background:var(--card2);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .page{display:none}.page.active{display:block}
 </style>
 </head>
@@ -428,13 +429,22 @@ function backtest(n){
 }
 
 // ====================== 렌더링 ======================
-function nextSaturday(){const t=new Date();const ahead=(6-t.getDay()+7)%7;t.setDate(t.getDate()+ahead);return t;}
+// 추첨은 토요일 20:35. 20:45 이후면 '이번 주 추첨'은 끝난 것으로 본다(기기 시각 기준).
+const DRAW_END_MIN=20*60+45;
+function drawDone(t){return t.getDay()===6&&(t.getHours()*60+t.getMinutes())>=DRAW_END_MIN;}
+function nextSaturday(){const t=new Date();let ahead=(6-t.getDay()+7)%7;if(ahead===0&&drawDone(t))ahead=7;t.setDate(t.getDate()+ahead);t.setHours(12,0,0,0);return t;}
+function lastDrawDate(){const t=new Date();let back=(t.getDay()+1)%7;if(back===0&&!drawDone(t))back=7;t.setDate(t.getDate()-back);t.setHours(12,0,0,0);return t;}
+function resultsPending(){return !DRAW_BY_DATE[isoDate(lastDrawDate())];}
 function isoDate(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
 
 // ====================== 내 번호 기록 · 자동 채점 ======================
 const HIST_KEY='lottorie_history', HIST_MAX=60;
 function loadHist(){try{const a=JSON.parse(localStorage.getItem(HIST_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
-function saveHist(a){try{localStorage.setItem(HIST_KEY,JSON.stringify(a));}catch(e){}}
+function saveHist(a){try{localStorage.setItem(HIST_KEY,JSON.stringify(a));}catch(e){}syncMyNumbers();}
+// 앱: 아직 추첨 전인 내 번호를 네이티브에 전달 → 토요일 밤 결과 알림(자동 채점)에 사용
+function syncMyNumbers(){try{if(!window.AndroidNotif||!window.AndroidNotif.saveMyNumbers)return;
+  const pend=gradeHistory().filter(e=>!e.done).map(e=>({label:e.label||'',src:e.src,nums:e.nums,date:e.date,round:e.round}));
+  window.AndroidNotif.saveMyNumbers(JSON.stringify(pend));}catch(e){}}
 function roundForDate(iso){const L=draws[draws.length-1];const a=new Date(L[1]+'T00:00:00'),b=new Date(iso+'T00:00:00');
   const w=Math.round((b-a)/(7*86400000));return L[0]+(isFinite(w)?w:1);}
 function addHistory(nums,src,label,drawIso,pkey){const h=loadHist();const round=roundForDate(drawIso);
@@ -490,13 +500,21 @@ async function shareNums(text){
   catch(e){prompt('아래 내용을 복사해서 공유하세요',text);}}
 function toast(msg){let t=el('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t);}
   t.textContent=msg;t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),2600);}
+function refreshData(){
+  try{if(window.AndroidApp&&window.AndroidApp.checkUpdate){toast('최신 데이터를 확인하고 있어요…');
+    window.__onSiteChecked=function(updated){window.__onSiteChecked=null;if(updated){toast('새 데이터를 받았어요. 새로고침합니다.');setTimeout(()=>location.reload(),600);}else{toast('지금 가진 데이터가 최신이에요 ('+LATEST_ROUND+'회)');}};
+    window.AndroidApp.checkUpdate();return;}}catch(e){}
+  location.reload();}
 window.__onSiteUpdated=function(){if(el('upbar'))return;const b=document.createElement('div');b.id='upbar';b.className='upbar';
   b.innerHTML='📥 새 회차 데이터가 도착했어요 <button class="btn" style="padding:6px 12px;font-size:13px" onclick="location.reload()">새로고침</button>';document.body.appendChild(b);};
 
 function renderHome(){const L=draws[draws.length-1];const nums=L.slice(2,8),bonus=L[8];
   el('home').innerHTML=`
   <div class="card hero"><img class="hero-logo" src="__LOGO__" alt="로또리에"><h1>로또리에</h1><p class="muted" style="letter-spacing:3px;font-size:13px">L O T T O R I E</p><p>1회차부터 최신까지의 데이터로 보는 통계·패턴·사주 번호</p></div>
-  <div class="card"><h2>🎯 최신 당첨번호 · ${L[0]}회 <span class="muted" style="font-size:13px">(${L[1]})</span></h2>
+  <div class="card"><h2>🎯 최신 당첨번호 · ${L[0]}회 <span class="muted" style="font-size:13px">(${L[1]})</span>
+      <button class="btn ghost" style="margin-left:auto;font-size:12px;padding:5px 10px" onclick="refreshData()" title="최신 데이터 확인">🔄 최신 확인</button></h2>
+    ${resultsPending()?`<div class="pend">⏳ <b>${isoDate(lastDrawDate())} 추첨 결과</b>가 아직 반영되지 않았어요. 보통 토요일 밤 10시쯤 자동으로 들어옵니다.
+      <button class="btn ghost" style="font-size:12px;padding:5px 10px" onclick="refreshData()">지금 확인</button></div>`:''}
     <div class="balls">${nums.map(n=>ball(n)).join('')}<div class="plus">+</div>${ball(bonus)}</div>
     <div class="grid" style="margin-top:16px">
       <div class="mini"><div class="muted">1등 당첨자</div><div class="big">${L[9]}명</div></div>
@@ -740,6 +758,10 @@ function renderNotif(){
       <div><label>요일</label><select id="nf_day">${[1,2,3,4,5,6,7].map(d=>`<option value="${d}" ${d===s.day?'selected':''}>${DOW[d]}요일</option>`).join('')}</select></div>
       <div><label>시간</label><input type="time" id="nf_time" value="${t}"></div>
     </div>
+    <div style="margin:14px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)">
+      <span class="radio"><input type="checkbox" id="nf_result" ${s.resultNotif===false?'':'checked'}> <b>추첨 결과 알림</b></span>
+      <div class="muted" style="font-size:12px;margin-top:4px">토요일 밤 결과가 나오면 홈에 저장된 <b>내 번호</b>를 자동 채점해 알려드려요. (저장된 번호가 있을 때만)</div>
+    </div>
     <label>번호 전략</label>
     <select id="nf_strat">
       <option value="balanced" ${s.strategy==='balanced'?'selected':''}>균형 (홀짝·구간 밸런스)</option>
@@ -781,11 +803,13 @@ function doSaveNotif(){
   const p=el('nf_time').value.split(':'); const hour=+p[0], minute=+p[1];
   const strat=el('nf_strat').value;
   window.AndroidNotif.save(on,day,hour,minute,strat);
+  try{if(window.AndroidNotif.setResultNotif){window.AndroidNotif.setResultNotif(el('nf_result').checked);syncMyNumbers();}}catch(e){}
   let extra='';
   if(strat.startsWith('saju:')){extra=pushSajuNumbers(strat)?' 🔮 사주 번호로 보내드려요.':' (사주 정보를 찾지 못해 균형 번호로 보내요)';}
   el('nf_msg').innerHTML = on
     ? `✅ 저장 완료! 매주 <b>${DOW[day]}요일 ${el('nf_time').value}</b>에 알림을 보내드릴게요.${extra}`
-    : '알림을 껐어요.';
+    : '주간 추천 알림을 껐어요.';
+  el('nf_msg').innerHTML+=el('nf_result').checked?' 📣 추첨 결과 알림은 켜져 있어요.':' 📣 추첨 결과 알림은 꺼져 있어요.';
 }
 function testNotif(){
   const strat=el('nf_strat').value;
@@ -806,7 +830,7 @@ function go(p){
 }
 document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>go(a.dataset.p));
 renderHome();rendered.home=true;
-syncSajuNotif();
+syncSajuNotif();syncMyNumbers();
 </script>
 </body>
 </html>

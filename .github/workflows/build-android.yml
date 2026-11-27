@@ -22,12 +22,12 @@ jobs:
       # 빌드에 필요한 패키지만 명시해 설치한다.
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           accept-android-sdk-licenses: true
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.13'
 
       - name: 웹앱 HTML을 앱에 동봉 (오프라인 실행용 · docs/ 최신본 복사)
         run: |
