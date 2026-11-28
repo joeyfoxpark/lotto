@@ -43,6 +43,36 @@ jobs:
         working-directory: android
         run: gradle assembleRelease --no-daemon --stacktrace
 
+      # ----- 서명된 릴리스 AAB (플레이스토어 업로드용) -----
+      # 저장소 Secrets: RELEASE_KEYSTORE_B64(업로드 키 .p12 base64), RELEASE_STORE_PASSWORD,
+      #                 RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD  — 없으면 이 단계는 건너뜀
+      - name: 업로드 키 복원
+        id: keystore
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "has=false" >> "$GITHUB_OUTPUT"; echo "서명 키 없음 → AAB 건너뜀"; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          echo "has=true" >> "$GITHUB_OUTPUT"
+
+      - name: 서명된 릴리스 AAB 빌드
+        if: steps.keystore.outputs.has == 'true'
+        working-directory: android
+        env:
+          RELEASE_KEYSTORE: ${{ runner.temp }}/upload.p12
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle bundleRelease --no-daemon --stacktrace
+
+      - name: AAB 업로드 (아티팩트)
+        if: steps.keystore.outputs.has == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lottorie-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
       - name: APK 업로드 (아티팩트)
         uses: actions/upload-artifact@v4
         with:

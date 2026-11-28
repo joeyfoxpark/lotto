@@ -29,6 +29,8 @@ android {
         if (ksFile) {
             release {
                 storeFile file(ksFile)
+                // 업로드 키는 PKCS12(.p12) 형식 (JDK 없이 파이썬으로 생성). JKS면 자동 판별.
+                storeType ksFile.toString().endsWith(".p12") ? "pkcs12" : "jks"
                 storePassword System.getenv("RELEASE_STORE_PASSWORD")
                 keyAlias System.getenv("RELEASE_KEY_ALIAS")
                 keyPassword System.getenv("RELEASE_KEY_PASSWORD")
