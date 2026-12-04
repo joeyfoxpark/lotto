@@ -5,6 +5,8 @@ on:
     # 매주 토요일 13:00 UTC = 한국시각(KST) 토 22:00 (추첨 20:40 이후)
     # (GitHub 사정으로 수십 분 늦게 실행될 수 있음)
     - cron: '0 13 * * 6'
+    # 매주 목요일 11:30 UTC = KST 목 20:30 (연금복권720+ 추첨 19:05 이후)
+    - cron: '30 11 * * 4'
   workflow_dispatch:   # 수동 실행도 가능
 
 permissions:
@@ -27,6 +29,9 @@ jobs:
         run: |
           python collector/collect_stores.py 1 1200 99999 || true
           python collector/collect_stores.py 2 1200 99999 || true
+
+      - name: 연금복권720+ 수집 (번호 + 최근 회차 매수·판매점, 실패해도 진행)
+        run: python collector/collect_pension.py recent 6 || true
 
       - name: 데이터 · HTML(docs/) 재생성
         run: |

@@ -81,6 +81,43 @@ def get_region_top(conn, topn=3):
     return {reg: sorted(lst, key=lambda x: -x[1])[:topn] for reg, lst in byreg.items()}
 
 
+def get_pension(conn):
+    """연금복권720+ 묶음. 테이블이 없으면(수집 전) 빈 구조."""
+    has = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='pension_draws'").fetchone()
+    if not has:
+        return {"draws": []}
+    draws = [[r[0], r[1], r[2], r[3], r[4]] for r in conn.execute(
+        "SELECT round, date, band, number, bonus FROM pension_draws ORDER BY round")]
+    counts = {}
+    for rnd, rank, st, it, tot in conn.execute(
+            "SELECT round, rank, store_cnt, internet_cnt, total_cnt FROM pension_counts "
+            "WHERE rank IN (1,2,8) ORDER BY round, rank"):
+        counts.setdefault(rnd, []).append([rank, st, it, tot])
+
+    def stores(rank):
+        out = {}
+        for rnd, name, region, addr in conn.execute(
+                "SELECT round, name, region, address FROM pension_stores WHERE rank=? ORDER BY round, seq", (rank,)):
+            out.setdefault(rnd, []).append([name, region, addr])
+        return out
+
+    def ranking(rank, topn):
+        rows = conn.execute("""
+            SELECT name, region, MAX(address), COUNT(*) c FROM pension_stores
+            WHERE rank=? AND name IS NOT NULL AND shop_id != '00000000'
+            GROUP BY COALESCE(shop_id, name || address) ORDER BY c DESC, name LIMIT ?""", (rank, topn)).fetchall()
+        return [[r[0], r[1], r[2], r[3]] for r in rows]
+
+    internet1 = conn.execute(
+        "SELECT COUNT(*) FROM pension_stores WHERE rank=1 AND shop_id='00000000'").fetchone()[0]
+    region = {r[0]: r[1] for r in conn.execute(
+        "SELECT region, COUNT(*) FROM pension_stores WHERE rank=1 AND region IS NOT NULL "
+        "AND shop_id != '00000000' GROUP BY region")}
+    return {"draws": draws, "counts": counts, "stores1": stores(1), "stores2": stores(2),
+            "ranking": ranking(1, 50), "ranking2": ranking(2, 30),
+            "internet1": internet1, "regionStats": region}
+
+
 def build_lunar_table():
     """연도별 [ [음력월, 윤달여부(0/1), 양력1일의 기준일오프셋], ... ]"""
     cal = KoreanLunarCalendar()
@@ -123,6 +160,7 @@ def main():
         "storesByRound2": get_stores_by_round(conn, rank=2, min_round=newest - 51),
         "regionStats": get_region_stats(conn),
         "regionTop": get_region_top(conn),
+        "pension": get_pension(conn),
         "lunarBaseYmd": LUNAR_BASE.isoformat(),
         "lunar": build_lunar_table(),
     }
@@ -133,6 +171,7 @@ def main():
     size = OUT.stat().st_size
     print(f"  draws {len(data['draws'])} / ranking {len(data['ranking'])} / "
           f"storesRounds {len(data['storesByRound'])} / lunarYears {len(data['lunar'])}")
+    print(f"  연금복권 {len(data['pension']['draws'])}회 / 1등 판매점 회차 {len(data['pension'].get('stores1', {}))}")
     print(f"  저장: {OUT}  ({size/1024:.0f} KB)")
 
 

@@ -42,6 +42,7 @@ def main():
     # 2) 최근 회차 판매점 (1·2등, 최신부터 소량) — 새 회차 배출점은 며칠 뒤 확정될 수 있음
     run("2/4 최근 1등 판매점", ["collector/collect_stores.py", "1", "1200", "99999"])
     run("3/4 최근 2등 판매점", ["collector/collect_stores.py", "2", "1200", "99999"])
+    run("연금복권720+ 수집", ["collector/collect_pension.py", "recent", "6"])
     # 3) 데이터 묶음 + HTML 재생성
     run("4/4 웹 파일 재생성", ["web_static/build_data.py"])
     subprocess.run([PY, "web_static/build_html.py"], cwd=str(ROOT), check=False)
