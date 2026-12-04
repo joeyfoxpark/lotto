@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         Notif.ensureChannel(this)
         ResultNotif.ensureChannel(this)
         ResultNotif.schedule(this)   // 결과 알림(토요일 밤 내 번호 채점) 예약 보장
+        PensionNotif.schedule(this)  // 연금복권 결과 알림(목요일 밤) 예약 보장
         maybeRequestNotifPermission()
 
         // 인앱결제 (프리미엄 = 광고 제거)

@@ -29,8 +29,13 @@ out = out.replace("__LOGO__", f"data:image/png;base64,{logo_b64}")
 # 빌드 스탬프 (UTC 시각 | 최신 회차) — 앱의 자동 갱신 비교 기준
 last = json.loads(data)["draws"][-1]           # [round, date, n1..n6, bonus, ...]
 latest_round = last[0]
-latest_json = json.dumps({"round": last[0], "date": last[1], "numbers": last[2:8], "bonus": last[8]},
-                         ensure_ascii=False)
+latest = {"round": last[0], "date": last[1], "numbers": last[2:8], "bonus": last[8]}
+# 연금복권720+ 최신 회차 [round, date, band, number, bonus] — 앱의 목요일 결과 알림용
+pdraws = (json.loads(data).get("pension") or {}).get("draws") or []
+if pdraws:
+    pl = pdraws[-1]
+    latest["pension"] = {"round": pl[0], "date": pl[1], "band": int(pl[2]), "number": str(pl[3]), "bonus": str(pl[4])}
+latest_json = json.dumps(latest, ensure_ascii=False)
 stamp = f"{datetime.now(timezone.utc):%Y%m%d%H%M%S}|{latest_round}"
 assert "__BUILD__" in out, "템플릿에 빌드 스탬프 마커가 없습니다"
 out = out.replace("__BUILD__", stamp)

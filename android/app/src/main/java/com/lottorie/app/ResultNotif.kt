@@ -165,7 +165,7 @@ object ResultNotif {
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(CHANNEL, "추첨 결과 · 내 번호 채점", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "토요일 밤 추첨 결과가 나오면 저장한 내 번호를 채점해 알려드려요" }
+                .apply { description = "추첨 결과(로또 토요일 · 연금복권 목요일)가 나오면 저장한 내 번호를 채점해 알려드려요" }
             ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
     }

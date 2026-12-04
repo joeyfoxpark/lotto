@@ -11,6 +11,10 @@ scratch_*.html
 scratch*/
 *.tmp
 
+# 변경 전 백업·삭제 대기 (이 PC에만 둔다)
+*.bak-*
+_to_delete/
+
 # 안드로이드 빌드 산출물
 android/.gradle/
 android/build/

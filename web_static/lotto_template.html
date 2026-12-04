@@ -73,6 +73,8 @@ th{color:var(--muted);font-weight:600}tr:hover td{background:var(--card2)}
 .gsw a.active{color:#1a1a1a;background:linear-gradient(135deg,#f0dca2,#d8b46a)}
 header nav{margin-left:0;width:100%}
 .pnum{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:6px 0}.pnum .ball-oh{width:34px}
+.hist .pnum{flex-wrap:nowrap;gap:3px}.hist .pnum .pband{width:40px;height:30px;margin-right:2px;flex:none}.hist .pnum .ball{width:30px;height:30px;font-size:13px;flex:none}
+@media(max-width:400px){#sajuResult .balls{gap:4px}.strat .pnum{flex-wrap:nowrap;gap:3px}.strat .pnum .pband{width:40px;height:30px;margin-right:2px;flex:none}.strat .pnum .ball{width:30px;height:30px;font-size:13px;flex:none}}
 .pband{display:inline-flex;align-items:center;justify-content:center;width:46px;height:34px;padding:0;border-radius:17px;font-weight:800;font-size:13px;color:#1a1a1a;margin-right:4px}
 .pb1{background:#7ee081}.pb2{background:#ff8a8a}.pb3{background:#ffd479}.pb4{background:#e0e0e0}.pb5{background:#7ab8ff}.pb0{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
 .ball.pb{background:linear-gradient(135deg,#f0dca2,#d8b46a)}
@@ -711,7 +713,7 @@ function doSaju(){try{
     <div class="balls">${r.numbers.map((n,i)=>`<div style="text-align:center">${ball(n)}<div class="ball-oh oh-${oh[i]}">${oh[i]}</div></div>`).join('')}</div>
     <div class="row" style="margin-top:4px;gap:8px">
       <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="shareNums(shareText(${JSON.stringify(r.numbers)},${escH(JSON.stringify(prof.label))},${histRound},'saju'))">📤 공유</button></div>
-      <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="go('home')">🏠 내 번호 보기</button></div></div>
+      <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px;white-space:nowrap" onclick="go('home')">🏠 내 번호 보기</button></div></div>
     <h3>내 사주팔자</h3><div class="row" style="gap:8px">${Object.entries(r.saju.pillars).map(([k,v])=>`<div class="mini"><div class="muted">${k}</div><div class="big" style="font-size:18px">${v}</div></div>`).join('')}</div>
     <h3>오행 분포 <span class="muted" style="font-size:12px">(일간: ${r.saju.ilgan})</span></h3>
     <div class="row" style="gap:8px">${Object.entries(r.saju.oheng).map(([o,c])=>`<span class="tag oh-${o}">${o} × ${c}</span>`).join('')}</div>
@@ -782,8 +784,12 @@ function renderNotif(){
     </div>
     <div style="margin:14px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)">
       <span class="radio"><input type="checkbox" id="nf_result" ${s.resultNotif===false?'':'checked'}> <b>추첨 결과 알림</b></span>
-      <div class="muted" style="font-size:12px;margin-top:4px">토요일 밤 결과가 나오면 홈에 저장된 <b>내 번호</b>를 자동 채점해 알려드려요. (저장된 번호가 있을 때만)</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${window.AndroidNotif.savePensionNumbers?'로또는 토요일 밤, 연금복권은 목요일 밤에 결과가 나오면':'토요일 밤 결과가 나오면'} 홈에 저장된 <b>내 번호</b>를 자동 채점해 알려드려요. (저장된 번호가 있을 때만)</div>
     </div>
+    ${window.AndroidNotif.setPensionReco?`<div style="margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)">
+      <span class="radio"><input type="checkbox" id="nf_pension" ${s.pensionReco?'checked':''}> <b>연금복권720+ 번호도 함께 받기</b></span>
+      <div class="muted" style="font-size:12px;margin-top:4px">주간 알림 때 연금복권 추천번호(<b>조 + 6자리</b>)를 하나 더 보내드려요. 사주를 고르면 사주 번호로, 그 밖에는 균형(무작위 선택 시 무작위) 번호로 보냅니다.</div>
+    </div>`:''}
     <label>번호 전략</label>
     <select id="nf_strat">
       <option value="balanced" ${s.strategy==='balanced'?'selected':''}>균형 (홀짝·구간 밸런스)</option>
@@ -792,13 +798,13 @@ function renderNotif(){
       ${sajuOpts}${orphan}
     </select>
     ${profiles.length?'<p class="muted" style="font-size:12px;margin-top:6px">🔮 사주 번호를 고르면 매주 그 주 추첨일의 기운으로 계산한 <b>내 사주 번호</b>를 보내드려요.</p>'
-      :'<p class="muted" style="font-size:12px;margin-top:6px">💡 <a onclick="go(\'saju\')" style="color:var(--gold);text-decoration:underline">사주 탭</a>에서 번호를 한 번 뽑아 저장하면, 여기서 <b>내 사주 번호 알림</b>도 고를 수 있어요.</p>'}
+      :'<p class="muted" style="font-size:12px;margin-top:6px">💡 <a onclick="switchGame(\'lotto\',\'saju\')" style="color:var(--gold);text-decoration:underline">사주 탭</a>에서 번호를 한 번 뽑아 저장하면, 여기서 <b>내 사주 번호 알림</b>도 고를 수 있어요.</p>'}
     <div class="row" style="margin-top:16px">
       <div style="flex:0"><button class="btn" onclick="saveNotif()">저장</button></div>
       <div style="flex:0"><button class="btn ghost" onclick="testNotif()">테스트 알림</button></div>
     </div>
     <div id="nf_msg" style="margin-top:12px;color:var(--gold)"></div>
-    <p class="muted" style="font-size:12px;margin-top:12px">※ 추첨은 매주 토요일 저녁이에요. 구매 전 시간으로 정해두면 좋아요. 재미로 보는 추천입니다.</p>
+    <p class="muted" style="font-size:12px;margin-top:12px">※ 로또 추첨은 매주 토요일 저녁, 연금복권은 목요일 저녁이에요. 구매 전 시간으로 정해두면 좋아요. 재미로 보는 추천입니다.</p>
   </div>`;
 }
 // 사주 번호표: 다음 N주 토요일별 번호 (네이티브가 알림 시각에 해당 주 번호를 꺼내 씀)
@@ -812,7 +818,7 @@ function pushSajuNumbers(strat){if(!window.AndroidNotif||!window.AndroidNotif.sa
   const key=String(strat).slice(5);const p=loadSajuProfiles().find(x=>sajuKey(x)===key);if(!p)return false;
   try{window.AndroidNotif.saveSajuNumbers(JSON.stringify({label:p.label||'',key:strat,nums:sajuTableFor(p,16),builtAt:Date.now()}));return true;}catch(e){return false;}}
 function syncSajuNotif(){try{if(!window.AndroidNotif)return;const s=JSON.parse(window.AndroidNotif.getSettings());
-  if(s.enabled&&String(s.strategy).startsWith('saju:'))pushSajuNumbers(s.strategy);}catch(e){}}
+  if(s.enabled&&String(s.strategy).startsWith('saju:')){pushSajuNumbers(s.strategy);if(s.pensionReco)pushPSajuNumbers(s.strategy);}}catch(e){}}
 function saveNotif(){
   const strat=el('nf_strat').value;
   if(el('nf_on').checked&&strat.startsWith('saju:')&&sajuGated()){
@@ -826,8 +832,10 @@ function doSaveNotif(){
   const strat=el('nf_strat').value;
   window.AndroidNotif.save(on,day,hour,minute,strat);
   try{if(window.AndroidNotif.setResultNotif){window.AndroidNotif.setResultNotif(el('nf_result').checked);syncMyNumbers();}}catch(e){}
-  let extra='';
-  if(strat.startsWith('saju:')){extra=pushSajuNumbers(strat)?' 🔮 사주 번호로 보내드려요.':' (사주 정보를 찾지 못해 균형 번호로 보내요)';}
+  const pen=!!(el('nf_pension')&&el('nf_pension').checked);
+  try{if(window.AndroidNotif.setPensionReco){window.AndroidNotif.setPensionReco(pen);if(pen&&strat.startsWith('saju:'))pushPSajuNumbers(strat);}}catch(e){}
+  let extra=pen&&on?' 🎟️ 연금복권 번호도 함께 보내요.':'';
+  if(strat.startsWith('saju:')){extra+=pushSajuNumbers(strat)?' 🔮 사주 번호로 보내드려요.':' (사주 정보를 찾지 못해 균형 번호로 보내요)';}
   el('nf_msg').innerHTML = on
     ? `✅ 저장 완료! 매주 <b>${DOW[day]}요일 ${el('nf_time').value}</b>에 알림을 보내드릴게요.${extra}`
     : '주간 추천 알림을 껐어요.';
@@ -837,6 +845,7 @@ function testNotif(){
   const strat=el('nf_strat').value;
   if(strat.startsWith('saju:'))pushSajuNumbers(strat);
   window.AndroidNotif.sendTest(strat);
+  try{if(el('nf_pension')&&el('nf_pension').checked&&window.AndroidNotif.sendPensionTest){if(strat.startsWith('saju:'))pushPSajuNumbers(strat);window.AndroidNotif.sendPensionTest(strat);}}catch(e){}
   el('nf_msg').innerHTML='🔔 테스트 알림을 보냈어요. 알림창을 확인해보세요!';
 }
 
@@ -914,9 +923,10 @@ const PSTRATS={
 };
 function pSetRow(k,r){const round=pRoundForDate(isoDate(nextThursday()));
   return `<div class="setrow">${pnumHtml(r.band,r.digits)}<div class="hist-act">
+    <button class="btn ghost" title="내 번호로 저장" onclick="pSaveSet('${k}',${r.band},${JSON.stringify(r.digits)},this)">💾 저장</button>
     <button class="btn ghost" title="공유" onclick="shareNums(pShareText(${r.band},${JSON.stringify(r.digits)},'',${round},'${PSTRATS[k][0]} 전략'))">📤</button></div></div>`;}
 function renderPRec(){el('p_rec').innerHTML=`<div class="card"><h2>🎲 연금복권 패턴 추천</h2>
-  <p class="muted">${Object.keys(PSTRATS).length}가지 전략으로 뽑은 <b>조 + 6자리</b>입니다. 버튼으로 세트를 더 받아보세요.</p>
+  <p class="muted">${Object.keys(PSTRATS).length}가지 전략으로 뽑은 <b>조 + 6자리</b>입니다. 마음에 드는 세트는 💾 저장해 두면 홈에서 자동 채점돼요.</p>
   ${Object.entries(PSTRATS).map(([k,v])=>`<div class="strat"><div class="name">${v[0]} <span class="muted" style="font-weight:400">— ${v[1]}</span></div>
     <div id="pfirst-${k}">${pSetRow(k,v[2]())}</div>
     <button class="btn ghost" style="font-size:13px;padding:6px 14px" onclick="pMoreRec('${k}')">+ 5세트 더</button>
@@ -961,18 +971,20 @@ function pDoSaju(i){try{const p=loadSajuProfiles()[i];if(!p)return;
   if(!el('pdd').value)el('pdd').value=isoDate(nextThursday());
   const iso=el('pdd').value;const dv=iso.split('-').map(Number);
   const r=pSajuRecommend(p,{y:dv[0],m:dv[1],d:dv[2]});const round=pRoundForDate(iso);
+  addPHistory(r.band,r.digits,'saju',p.label||'',iso,sajuKey(p));
   el('pSajuResult').innerHTML=`<div class="card"><h2>✨ ${p.label?escH(p.label)+'님의 ':''}연금복권 추천</h2>
     <div style="display:flex;justify-content:center">${pnumHtml(r.band,r.digits,true)}</div>
     <p style="text-align:center;margin-top:6px"><b>${r.band}조</b> <span class="oh-${BAND_OH[r.band]}">(${BAND_OH[r.band]})</span> · ${r.digits.join('')}</p>
     <div class="row" style="margin-top:6px;gap:8px;justify-content:center">
-      <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="shareNums(pShareText(${r.band},${JSON.stringify(r.digits)},${escH(JSON.stringify(p.label||''))},${round},'사주'))">📤 공유</button></div></div>
+      <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="shareNums(pShareText(${r.band},${JSON.stringify(r.digits)},${escH(JSON.stringify(p.label||''))},${round},'사주'))">📤 공유</button></div>
+      <div style="flex:0"><button class="btn ghost" style="font-size:13px;padding:7px 14px;white-space:nowrap" onclick="go('p_home')">🏠 내 번호 보기</button></div></div>
     <h3>내 사주팔자</h3><div class="row" style="gap:8px">${Object.entries(r.saju.pillars).map(([k,v])=>`<div class="mini"><div class="muted">${k}</div><div class="big" style="font-size:18px">${v}</div></div>`).join('')}</div>
     <h3>오행 분포 <span class="muted" style="font-size:12px">(일간: ${r.saju.ilgan})</span></h3>
     <div class="row" style="gap:8px">${Object.entries(r.saju.oheng).map(([o,c])=>`<span class="tag oh-${o}">${o} × ${c}</span>`).join('')}</div>
     <h3>이번 추천의 기운</h3>
     <div class="row" style="gap:8px">${Object.entries(r.wOh).sort((a,b)=>b[1]-a[1]).map(([o,w])=>`<span class="tag oh-${o}">${o} 가중 ${w}</span>`).join('')}</div>
     <p class="muted" style="margin-top:14px;font-size:13px">${round}회 · 추첨일 ${iso} 일진 <b>${r.drawIljin}</b>의 기운 반영 · 가장 필요한 오행은 <b class="oh-${r.yongsin}">${r.yongsin}</b>.
-    조는 오행별 가중치로, 각 자리 숫자는 끝수 오행(1·6 수, 2·7 화, 3·8 목, 4·9 금, 5·0 토)으로 뽑았어요. 같은 사주·같은 추첨일이면 항상 같은 번호가 나옵니다.</p></div>`;
+    조는 오행별 가중치로, 각 자리 숫자는 끝수 오행(1·6 수, 2·7 화, 3·8 목, 4·9 금, 5·0 토)으로 뽑았어요. 같은 사주·같은 추첨일이면 항상 같은 번호가 나옵니다.<br>📒 ${round}회 <b>내 번호</b>에 기록됐어요. 결과가 나오면 홈에서 자동 채점해 드려요.</p></div>`;
   el('pSajuResult').scrollIntoView({behavior:'smooth',block:'start'});
 }catch(e){el('pSajuResult').innerHTML=`<div class="card"><p style="color:#ff8a8a">사주 정보를 확인해 주세요: ${e}</p></div>`;}}
 
@@ -1001,6 +1013,74 @@ function pShowRound(rnd){const d=PDRAW_BY_ROUND[rnd];const s1=(PEN.stores1||{})[
   if(s2)h+=`<h3>🥈 2등 배출점 (${s2.length}곳)</h3>${pStoreTable(s2)}`;
   el('pStoreResult').innerHTML=h;}
 
+// ----- 내 번호 기록 · 자동 채점 -----
+// 1등 조+6자리 / 2등 6자리(조 다름) / 3~7등 끝 5~1자리 / 보너스 = 보너스 6자리(조 무관)
+const PHIST_KEY='lottorie_phistory';
+const PDRAW_BY_DATE={};pdraws.forEach(d=>PDRAW_BY_DATE[d[1]]=d);
+function loadPHist(){try{const a=JSON.parse(localStorage.getItem(PHIST_KEY)||'[]');return Array.isArray(a)?a.filter(e=>e&&Array.isArray(e.digits)&&e.digits.length===6):[];}catch(e){return [];}}
+function savePHist(a){try{localStorage.setItem(PHIST_KEY,JSON.stringify(a));}catch(e){}syncPMyNumbers();}
+// 앱: 아직 추첨 전인 연금복권 내 번호를 네이티브에 전달 → 목요일 밤 결과 알림(자동 채점)에 사용
+function syncPMyNumbers(){try{if(!window.AndroidNotif||!window.AndroidNotif.savePensionNumbers)return;
+  const pend=gradePHistory().filter(e=>!e.done).map(e=>({label:e.label||'',src:e.src,band:e.band,digits:e.digits,date:e.date,round:e.round}));
+  window.AndroidNotif.savePensionNumbers(JSON.stringify(pend));}catch(e){}}
+// 연금복권 사주 번호표: 다음 N주 목요일별 조 + 6자리 (네이티브가 주간 알림 때 해당 주 번호를 꺼내 씀)
+function pSajuTableFor(p,weeks){const out={};const d=nextThursday();
+  for(let i=0;i<weeks;i++){const r=pSajuRecommend(p,{y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate()});out[isoDate(d)]={band:r.band,digits:r.digits};d.setDate(d.getDate()+7);}
+  return out;}
+function pushPSajuNumbers(strat){if(!window.AndroidNotif||!window.AndroidNotif.savePensionSaju)return false;
+  const key=String(strat).slice(5);const p=loadSajuProfiles().find(x=>sajuKey(x)===key);if(!p)return false;
+  try{window.AndroidNotif.savePensionSaju(JSON.stringify({label:p.label||'',key:strat,nums:pSajuTableFor(p,16),builtAt:Date.now()}));return true;}catch(e){return false;}}
+function addPHistory(band,digits,src,label,drawIso,pkey){const h=loadPHist();const round=pRoundForDate(drawIso);
+  const key=round+'|'+src+'|'+band+'-'+digits.join('');if(h.some(x=>x.key===key))return false;
+  h.unshift({key,round,date:drawIso,band,digits:[...digits],src,label:label||'',pkey:pkey||'',at:Date.now()});savePHist(h.slice(0,HIST_MAX));return true;}
+function removePHistory(key){savePHist(loadPHist().filter(x=>x.key!==key));renderPHome();}
+function clearPHistory(){if(!confirm('연금복권 내 번호 기록을 모두 지울까요?'))return;savePHist([]);renderPHome();}
+function pGrade(band,digits,row){const win=String(row[3]),s=digits.join('');let k=0;while(k<6&&s[5-k]===win[5-k])k++;
+  let rank=0;if(k===6)rank=(+band===+row[2])?1:2;else if(k>=1)rank=8-k;
+  return {k,rank,bonus:s===String(row[4])};}
+function gradePHistory(){return loadPHist().map(e=>{const row=PDRAW_BY_DATE[e.date]||PDRAW_BY_ROUND[e.round];
+  if(!row)return Object.assign({},e,{done:false});
+  return Object.assign({},e,{done:true,round:row[0]},pGrade(e.band,e.digits,row));});}
+function pSrcName(src){return src==='saju'?'🔮 사주':(PSTRATS[src]?'🎲 '+PSTRATS[src][0]:escH(src));}
+function pEntryTitle(e){return (e.label?escH(e.label)+'님 · ':'')+pSrcName(e.src);}
+function pWhat(src){return src==='saju'?'사주':(PSTRATS[src]?PSTRATS[src][0]+' 전략':'추천');}
+function pGradedHtml(e){const win=e.rank||e.bonus;
+  const parts=[];if(e.rank)parts.push(`<b style="color:var(--good)">${e.rank}등 🎉</b>`);if(e.bonus)parts.push(`<b style="color:var(--good)">보너스 🎉</b>`);
+  const txt=(e.k&&e.k<6?`끝 ${e.k}자리 일치 · `:'')+(win?parts.join(' · '):'낙첨');
+  return `<div class="hist"><div class="hist-top"><b>${pEntryTitle(e)}</b><span class="muted" style="font-size:12px">${e.round}회 · ${txt}</span></div>
+    <div class="pnum"><span class="pband pb${e.band}"${e.rank===1?'':' style="opacity:.35"'}>${e.band}조</span>${e.digits.map((d,i)=>pball(d,e.bonus?'bonus':(i>=6-e.k?'hit':'miss'))).join('')}</div></div>`;}
+function pSummaryHtml(g){if(!g.length)return '';const cnt={};let bn=0;g.forEach(e=>{if(e.rank)cnt[e.rank]=(cnt[e.rank]||0)+1;if(e.bonus)bn++;});
+  const wins=[1,2,3,4,5,6,7].filter(r=>cnt[r]).map(r=>`${r}등 ${cnt[r]}회`);if(bn)wins.push(`보너스 ${bn}회`);
+  return `<p class="muted" style="font-size:13px;margin-top:8px">📊 채점 ${g.length}세트 · ${wins.length?wins.join(' · '):'아직 당첨 없음'} <span style="font-size:11px">(끝 1자리가 맞을 확률은 10%)</span></p>`;}
+function pToggleHist(){const x=el('pHistAll');if(x)x.style.display=x.style.display==='none'?'':'none';}
+function pQuickSaju(i){go('p_saju');pSajuGate(i);}
+function pSaveSet(k,band,digits,btn){const ok=addPHistory(band,digits,k,'',isoDate(nextThursday()));
+  if(btn){btn.textContent='✅ 저장됨';btn.disabled=true;}
+  toast(ok?'내 번호에 저장했어요. 결과가 나오면 홈에서 채점해 드려요!':'이미 저장된 번호예요.');}
+function pMyNumbersHtml(){
+  const hist=gradePHistory(),profiles=loadSajuProfiles();
+  const nextIso=isoDate(nextThursday()),upRound=pRoundForDate(nextIso);
+  const pending=hist.filter(e=>!e.done),graded=hist.filter(e=>e.done);
+  if(!hist.length&&!profiles.length){return `<div class="card"><h2>🎟️ 내 번호</h2>
+    <p class="muted">사주나 패턴으로 뽑은 번호를 저장해두면, 추첨 결과가 나올 때 여기서 <b>자동으로 채점</b>해 드려요.</p>
+    <div style="margin-top:12px"><button class="btn" style="margin:4px 6px 4px 0" onclick="go('p_rec')">🎲 패턴으로 번호 뽑기</button><button class="btn ghost" style="margin:4px 6px 4px 0" onclick="go('p_saju')">🔮 사주로 뽑기</button></div></div>`;}
+  let h=`<div class="card"><h2>🎟️ 내 번호 <span class="muted" style="font-size:13px">다음 추첨 ${upRound}회 · ${nextIso}</span></h2>`;
+  if(pending.length){h+=pending.map(e=>`<div class="hist"><div class="hist-top"><b>${pEntryTitle(e)}</b><span class="muted" style="font-size:12px">${e.round}회 대기</span></div>
+    <div class="setrow">${pnumHtml(e.band,e.digits)}<div class="hist-act">
+      <button class="btn ghost" title="공유" onclick="shareNums(pShareText(${+e.band},${JSON.stringify(e.digits.map(Number))},${escH(JSON.stringify(e.label))},${+e.round},'${escH(pWhat(e.src))}'))">📤 공유</button>
+      <button class="btn ghost" title="삭제" onclick="removePHistory('${escH(e.key)}')">🗑</button></div></div></div>`).join('');}
+  const covered=new Set(pending.filter(e=>e.src==='saju').map(e=>e.pkey));
+  const todo=profiles.map((p,i)=>[p,i]).filter(([p])=>!covered.has(sajuKey(p)));
+  if(todo.length){h+=`<div style="margin-top:8px">${todo.map(([p,i])=>`<button class="btn" style="margin:4px 6px 4px 0;font-size:14px;padding:9px 16px" onclick="pQuickSaju(${i})">🔮 ${escH(p.label)||'내 사주'} 이번 주 연금 번호 뽑기</button>`).join('')}</div>`;}
+  if(graded.length){const lastRound=Math.max(...graded.map(e=>e.round));const last=graded.filter(e=>e.round===lastRound);const row=PDRAW_BY_ROUND[lastRound];
+    h+=`<h3>📣 ${lastRound}회 결과 <span class="muted" style="font-size:12px;white-space:nowrap">1등 ${row[2]}조 ${row[3]}</span> <span class="muted" style="font-size:12px;white-space:nowrap">보너스 ${row[4]}</span></h3>`+last.map(pGradedHtml).join('');
+    const rest=graded.filter(e=>e.round!==lastRound);
+    h+=`<div style="margin-top:12px"><button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="pToggleHist()">📒 지난 기록 (${rest.length})</button>
+      <button class="btn ghost" style="font-size:13px;padding:7px 14px" onclick="clearPHistory()">기록 지우기</button></div>
+      <div id="pHistAll" style="display:none">${rest.map(pGradedHtml).join('')}</div>${pSummaryHtml(graded)}`;}
+  else if(pending.length){h+=`<p class="muted" style="font-size:12px;margin-top:10px">목요일 추첨 후 데이터가 갱신되면 자동으로 채점해 드려요. <button class="btn ghost" style="font-size:12px;padding:5px 10px" onclick="clearPHistory()">기록 지우기</button></p>`;}
+  return h+'</div>';}
+
 // ----- 홈 -----
 function renderPHome(){const L=P_LATEST;const c=(PEN.counts||{})[L[0]]||[];const nx=isoDate(nextThursday());
   const cnt=k=>c.find(x=>x[0]===k);const row=(k,name)=>{const x=cnt(k);return x?`<tr><td><b>${name}</b></td><td>${x[3]}매</td><td class="muted">판매점 ${x[1]} · 인터넷 ${x[2]}</td></tr>`:'';};
@@ -1012,6 +1092,7 @@ function renderPHome(){const L=P_LATEST;const c=(PEN.counts||{})[L[0]]||[];const
     <div class="muted" style="font-size:12px;margin:10px 0 2px">보너스 · 월 100만원 × 10년</div><div style="display:flex;justify-content:center">${pnumHtml(0,L[4])}</div>
     ${c.length?`<table style="margin-top:14px"><tbody>${row(1,'1등')}${row(2,'2등')}${row(8,'보너스')}</tbody></table>`:''}
     <p class="muted" style="font-size:12px;margin-top:10px">다음 추첨 <b>${pRoundForDate(nx)}회 · ${nx}(목) 19:05</b></p></div>
+  ${pMyNumbersHtml()}
   <div class="card"><h2>당첨 구조</h2>
     <table><thead><tr><th>등수</th><th>조건</th><th>당첨금</th></tr></thead><tbody>
     <tr><td><b>1등</b></td><td>조 + 6자리 일치</td><td>월 700만원 × 20년</td></tr>
@@ -1025,6 +1106,7 @@ function renderPHome(){const L=P_LATEST;const c=(PEN.counts||{})[L[0]]||[];const
     <a class="mini" onclick="go('p_rec')"><div class="big">🎲</div>패턴 추천</a>
     <a class="mini" onclick="go('p_saju')"><div class="big">🔮</div>사주로 뽑기</a>
     <a class="mini" onclick="go('p_stores')"><div class="big">🏪</div>명당 랭킹</a>
+    <a class="mini" onclick="go('notif')"><div class="big">🔔</div>주간 알림</a>
   </div></div>`;}
 
 // ----- 게임 전환 (로또 6/45 ↔ 연금복권720+) -----
@@ -1053,7 +1135,7 @@ document.querySelectorAll('#gameSw a').forEach(a=>a.onclick=()=>switchGame(a.dat
 if(!PEN)el('gameSw').style.display='none';
 renderHome();rendered.home=true;
 try{if(PEN&&localStorage.getItem('lottorie_game')==='pension')switchGame('pension');}catch(e){}
-syncSajuNotif();syncMyNumbers();
+syncSajuNotif();syncMyNumbers();syncPMyNumbers();
 </script>
 </body>
 </html>

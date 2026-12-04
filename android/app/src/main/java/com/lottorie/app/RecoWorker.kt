@@ -11,6 +11,9 @@ class RecoWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
         if (s.enabled) {
             val r = RecoNumbers.forStrategy(applicationContext, s.strategy)
             Notif.show(applicationContext, r.nums, r.title, r.note)
+            if (PensionNotif.isRecoEnabled(applicationContext)) {
+                PensionNotif.showReco(applicationContext, PensionNotif.recoFor(applicationContext, s.strategy))
+            }
         }
         NotifScheduler.scheduleNext(applicationContext)
         return Result.success()

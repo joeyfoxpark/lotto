@@ -20,6 +20,7 @@ class NotifBridge(private val ctx: Context) {
             .put("minute", s.minute)
             .put("strategy", s.strategy)
             .put("resultNotif", ResultNotif.isEnabled(ctx))
+            .put("pensionReco", PensionNotif.isRecoEnabled(ctx))
             .toString()
     }
 
@@ -41,6 +42,30 @@ class NotifBridge(private val ctx: Context) {
     @JavascriptInterface
     fun setResultNotif(enabled: Boolean) {
         ResultNotif.setEnabled(ctx, enabled)
+        PensionNotif.schedule(ctx)   // 연금복권 결과 알림도 같은 스위치를 따른다
+    }
+
+    /** 연금복권 '내 번호' 중 아직 추첨 전인 것들. JSON: [{"label","src","band":3,"digits":[..6개..],"date","round"}] */
+    @JavascriptInterface
+    fun savePensionNumbers(json: String) {
+        PensionNotif.saveMyNumbers(ctx, json)
+    }
+
+    /** 주간 추천 알림에 연금복권 번호도 함께 보낼지. */
+    @JavascriptInterface
+    fun setPensionReco(enabled: Boolean) {
+        PensionNotif.setRecoEnabled(ctx, enabled)
+    }
+
+    /** 웹앱이 계산한 연금복권 사주 번호표(목요일별 조 + 6자리). */
+    @JavascriptInterface
+    fun savePensionSaju(json: String) {
+        PensionNotif.saveSajuJson(ctx, json)
+    }
+
+    @JavascriptInterface
+    fun sendPensionTest(strategy: String) {
+        PensionNotif.showReco(ctx, PensionNotif.recoFor(ctx, strategy))
     }
 
     /**
