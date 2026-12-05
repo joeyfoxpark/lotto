@@ -25038,5 +25038,25 @@
       33,
       44
     ]
+  },
+  {
+    "round": 1253,
+    "date": "2026-12-05",
+    "bonus": 18,
+    "rank1_winners": 16,
+    "rank1_prize_each": 1681434985,
+    "rank1_prize_total": 26902959760,
+    "rank2_winners": 89,
+    "rank2_prize_each": 50380075,
+    "total_winners": 2835918,
+    "total_sales": 57565753170,
+    "numbers": [
+      6,
+      12,
+      16,
+      20,
+      32,
+      41
+    ]
   }
 ]
